@@ -1,0 +1,80 @@
+This design document outlines a **Local-First Crafting Ledger** designed for RedM general store management. It uses a relational approach within a browser-based database to handle multi-tiered, recursive crafting recipes.
+## **Project Overview: RedM Crafting Ledger**
+**Stack:** React, TypeScript, Tailwind CSS, Dexie.js (IndexedDB).
+**Hosting:** Netlify (Static).
+**Persistence:** Local-first with JSON Import/Export for backups.
+### **1. Data Schema (Dexie.js)**
+The database consists of two primary tables. This separation allows for "Raw" items to exist independently and "Crafted" items to reference them.
+```typescript
+// db.ts
+import Dexie, { Table } from 'dexie';
+
+export interface Item {
+  id?: number;
+  name: string;
+  isCrafted: boolean;
+  baseCost: number;     // Market price for raw materials
+  laborTime: number;    // Seconds per craft action
+  yieldQty: number;     // How many produced per craft (e.g., 1 charcoal)
+}
+
+export interface RecipeRequirement {
+  id?: number;
+  parentId: number;     // The ID of the crafted item (e.g., Lye)
+  ingredientId: number; // The ID of the ingredient (e.g., Charcoal)
+  quantity: number;     // Amount needed for the recipe
+}
+
+export class CraftingDatabase extends Dexie {
+  items!: Table<Item>;
+  requirements!: Table<RecipeRequirement>;
+
+  constructor() {
+    super('RedMCraftingDB');
+    this.version(1).stores({
+      items: '++id, name, isCrafted',
+      requirements: '++id, parentId, ingredientId'
+    });
+  }
+}
+
+export const db = new CraftingDatabase();
+
+```
+## **2. Core Logic: The Recursive Resolver**
+The "Build Track" must flatten a nested tree into a single summary. If a developer changes a recipe requirement, the resolver pulls the latest data from the requirements table.
+### **The Flattening Algorithm**
+ 1. **Input:** TargetItem, DesiredQuantity.
+ 2. **Recursive Step:** * If Item.isCrafted is **False**: Add DesiredQuantity to the **Raw Materials Map**.
+   * If Item.isCrafted is **True**:
+     * Calculate CraftsRequired = Math.ceil(DesiredQuantity / Item.yieldQty).
+     * Fetch all requirements where parentId == Item.id.
+     * For each requirement: Call **Recursive Step** with ingredientId and (requirement.quantity * CraftsRequired).
+     * Add (Item.laborTime * CraftsRequired) to **Total Labor**.
+## **3. Functional Requirements**
+### **A. Item & Recipe Manager**
+ * **Creation Flow:** A form to add items. If "Crafted" is toggled, a dynamic list appears to add ingredients via a searchable dropdown of existing items.
+ * **Editing:** Users can modify baseCost, laborTime, or requirement.quantity. All downstream calculations must update automatically.
+### **B. Bulk Order Builder**
+ * **Input:** Select an item from the database and enter a target quantity.
+ * **Itemized Breakdown:**
+   * **Raw Materials:** A flat list of every base item needed (e.g., "50 Bark, 12 Resin").
+   * **Work Order:** A step-by-step list of intermediate crafts (e.g., "Craft 25 Charcoal -> Craft 12 Lye").
+ * **Financial Summary:** * **Material Cost:** \sum (\text{Raw Qty} \times \text{Base Cost}).
+   * **Labor Value:** (\text{Total Seconds} / 3600) \times \text{User Hourly Rate}.
+   * **Profit Margin:** A slider or input (0%–500%) that applies to the (Material + Labor) subtotal.
+### **C. Data Portability**
+ * **Export:** Button to generate a crafting_backup.json containing all table data.
+ * **Import:** Button to upload a JSON file and overwrite/sync the IndexedDB.
+## **4. UI Layout (Tailwind Components)**
+| Component | Responsibility |
+|---|---|
+| ItemTable | List all items with "Edit" and "Delete" actions. |
+| RecipeForm | Conditional rendering: show ingredient rows only if isCrafted is true. |
+| OrderBuilder | The "Calculator" view. Real-time updates as quantities or margins change. |
+| GrandTotalCard | The final invoice display: Cost, Labor, Profit, and Total. |
+## **5. Logic Analogy for Development**
+Think of the items as **Legos**.
+ * **Raw Items** are individual bricks (2x4 red brick). They have a price.
+ * **Crafted Items** are pre-built assemblies (a Lego Wheel).
+ * The **Order Builder** is an instruction manual. If you want 10 "Lego Cars," the app flips through every page of the manual, counts every individual 2x4 red brick needed across all sub-assemblies, and tells you exactly what to buy at the store and how long it will take to snap them together.
