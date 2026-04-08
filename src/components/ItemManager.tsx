@@ -178,7 +178,7 @@ export function ItemManager() {
                       </select>
                       <input type="number" min="1" value={req.quantity} onChange={e => updateDraftRequirement(idx, 'quantity', Number(e.target.value))}
                         className="block w-24 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border" />
-                      <button type="button" onClick={() => removeDraftRequirement(idx)} className="text-red-500 hover:text-red-700 p-1">
+                      <button type="button" aria-label="Remove ingredient" onClick={() => removeDraftRequirement(idx)} className="text-red-500 hover:text-red-700 p-1">
                         <X size={16} />
                       </button>
                     </div>
@@ -233,10 +233,10 @@ export function ItemManager() {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button onClick={() => handleEdit(item)} className="text-indigo-600 hover:text-indigo-900 mx-2 p-1">
+                      <button aria-label={`Edit ${item.name}`} onClick={() => handleEdit(item)} className="text-indigo-600 hover:text-indigo-900 mx-2 p-1">
                         <Edit2 size={16} />
                       </button>
-                      <button onClick={() => handleDelete(item.id!)} className="text-red-600 hover:text-red-900 mx-2 p-1">
+                      <button aria-label={`Delete ${item.name}`} onClick={() => handleDelete(item.id!)} className="text-red-600 hover:text-red-900 mx-2 p-1">
                         <Trash2 size={16} />
                       </button>
                     </td>
