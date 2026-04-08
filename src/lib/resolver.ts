@@ -17,7 +17,7 @@ export interface OrderResolution {
   totalLaborTime: number; // Total seconds
 }
 
-export async function resolveOrder(targetItemId: number, desiredQuantity: number): Promise<OrderResolution | null> {
+export async function resolveOrder(targetItemId: number, desiredQuantity: number, boughtCraftedItems: Set<number> = new Set()): Promise<OrderResolution | null> {
   const targetItem = await db.items.get(targetItemId);
   if (!targetItem) return null;
 
@@ -39,7 +39,7 @@ export async function resolveOrder(targetItemId: number, desiredQuantity: number
       itemMap.set(currentId, item);
       inDegree.set(currentId, 0); // Initialize in-degree
 
-      if (item.isCrafted) {
+      if (item.isCrafted && !boughtCraftedItems.has(currentId)) {
         const reqs = await db.requirements.where('parentId').equals(currentId).toArray();
         reqMap.set(currentId, reqs);
         for (const req of reqs) {
@@ -86,7 +86,7 @@ export async function resolveOrder(targetItemId: number, desiredQuantity: number
 
     // We only process if we actually need some quantity
     if (needed > 0) {
-      if (!item.isCrafted) {
+      if (!item.isCrafted || boughtCraftedItems.has(currentId)) {
         rawMaterials.set(currentId, { item, quantity: needed });
       } else {
         const craftsRequired = Math.ceil(needed / item.yieldQty);
