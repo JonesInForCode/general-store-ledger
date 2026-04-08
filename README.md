@@ -1,73 +1,47 @@
-# React + TypeScript + Vite
+# RedM Crafting Ledger
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Project Overview
+This application serves as a local-first crafting ledger designed for RedM general store management. It provides a relational approach within a browser-based database to handle multi-tiered, recursive crafting recipes.
 
-Currently, two official plugins are available:
+## Technical Stack
+- Frontend Framework: React, TypeScript
+- Build Tool: Vite
+- Styling: Tailwind CSS v4
+- Persistence: Dexie.js (IndexedDB)
+- Hosting Target: Static Hosting (e.g., Netlify)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Data Architecture
+The application utilizes a local-first persistence model via IndexedDB. Data backups and migrations are handled through JSON import and export functions.
 
-## React Compiler
+The database schema consists of two primary tables to separate base items from crafted assemblies:
+- Items: Stores both raw materials and crafted items, including base cost, labor time, and yield quantity.
+- Requirements: Stores the relational mapping between crafted items and their required ingredients, enabling recursive recipe resolution.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Core Features
+- Item and Recipe Manager: Interfaces for creating and modifying items. Crafted items support dynamic ingredient assignment. Downstream calculations automatically update when dependencies are modified.
+- Bulk Order Builder: A calculator for generating itemized breakdowns. It flattens nested recipes into a single summary consisting of raw materials required, step-by-step intermediate crafts, and a financial summary (material cost, labor value, profit margin).
+- Data Portability: Complete database export and import functionality via JSON files.
 
-## Expanding the ESLint configuration
+## Development Setup
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Ensure Node.js is installed. To initialize the repository and run the application locally:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+2. Start the local development server:
+   ```bash
+   npm run dev
+   ```
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+3. Build the application for production:
+   ```bash
+   npm run build
+   ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+4. Run code linting:
+   ```bash
+   npm run lint
+   ```
